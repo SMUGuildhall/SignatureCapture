@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Sign Your Name</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+</head>
+<body>
+  <main class="card">
+    <h1 id="title">Sign Your Name</h1>
+    <p id="intro" class="intro"></p>
+
+    <form id="sig-form" novalidate>
+      <div class="field">
+        <label for="name">Full name <span aria-hidden="true">*</span></label>
+        <input id="name" name="name" type="text" autocomplete="name" required maxlength="120">
+      </div>
+
+      <div class="field" id="email-field">
+        <label for="email">Email <span class="optional">(optional)</span></label>
+        <input id="email" name="email" type="email" autocomplete="email" maxlength="200">
+      </div>
+
+      <!-- Honeypot: hidden from people, often filled by bots. -->
+      <div class="hp" aria-hidden="true">
+        <label for="website">Website</label>
+        <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+
+      <fieldset class="field">
+        <legend>Signature <span aria-hidden="true">*</span></legend>
+        <div class="pad-wrap">
+          <canvas id="pad" role="img" aria-label="Signature drawing area. Draw with a mouse, finger, or stylus."></canvas>
+          <div class="baseline" aria-hidden="true"><span>&times;</span></div>
+          <p id="pad-hint" class="pad-hint" aria-hidden="true">Sign here</p>
+        </div>
+        <div class="toolbar">
+          <div class="colors" role="radiogroup" aria-label="Ink color">
+            <label class="swatch"><input type="radio" name="ink" value="#111111" checked><span style="--c:#111111"></span><span class="sr">Black</span></label>
+            <label class="swatch"><input type="radio" name="ink" value="#1d3c8f"><span style="--c:#1d3c8f"></span><span class="sr">Blue</span></label>
+          </div>
+          <div class="actions">
+            <button type="button" id="undo" class="btn ghost">Undo</button>
+            <button type="button" id="clear" class="btn ghost">Clear</button>
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="field check">
+        <input id="consent" type="checkbox" required>
+        <label for="consent" id="consent-label"></label>
+      </div>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <div class="submit-row">
+        <button type="submit" id="submit" class="btn primary">Submit signature</button>
+      </div>
+    </form>
+
+    <section id="done" class="done" hidden tabindex="-1">
+      <h2>Thank you</h2>
+      <p>Your signature was received.</p>
+      <img id="done-preview" alt="Your submitted signature">
+      <button type="button" id="again" class="btn ghost">Sign again</button>
+    </section>
+
+    <details id="demo-tools" class="demo" hidden>
+      <summary>Demo mode: no relay configured</summary>
+      <p>Set <code>submitUrl</code> in <code>config.js</code> to send signatures to an inbox. Until then you can download the output to check print quality.</p>
+      <button type="button" id="dl-png" class="btn ghost">Download PNG</button>
+      <button type="button" id="dl-svg" class="btn ghost">Download SVG</button>
+    </details>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
