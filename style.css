@@ -143,9 +143,14 @@ input:focus-visible, button:focus-visible, .swatch input:focus-visible + span {
 
 .secondary { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
 
-.paste-help { text-align: center; padding: 8px 0; }
+.paste-help { padding: 8px 0; }
 .paste-help h2 { margin-top: 0; }
-.keys { font-size: 1.3rem; }
+.copied { color: var(--ok); font-weight: 600; }
+.steps { padding-left: 1.4em; margin: 16px 0; }
+.steps li { margin-bottom: 18px; line-height: 1.5; }
+.steps .btn.primary { display: block; margin-top: 8px; }
+.alt { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 8px; }
+.alt .btn { width: 100%; }
 kbd {
   display: inline-block;
   padding: 4px 10px;

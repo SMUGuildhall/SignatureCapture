@@ -48,13 +48,27 @@
     </form>
 
     <section id="paste-help" class="paste-help" hidden tabindex="-1">
-      <h2>Your signature is copied</h2>
-      <p>An email draft should have opened. Click in the message body and paste:</p>
-      <p class="keys"><kbd id="paste-key">Ctrl</kbd> + <kbd>V</kbd></p>
-      <p>Then review and send it yourself.</p>
-      <p class="small">No draft opened? Your browser may not have a default email app set. Download the PNG and attach it to an email instead.</p>
+      <h2>Almost done: 2 more steps</h2>
+      <p id="copy-status" class="copied">&#10003; Your signature image is copied.</p>
+      <ol class="steps">
+        <li>
+          <strong>Open the email draft.</strong>
+          <button type="button" id="open-mail" class="btn primary">Open email draft</button>
+        </li>
+        <li>
+          <strong>Paste the signature into the message.</strong>
+          <span id="paste-touch">Press and hold in the message body, then tap <b>Paste</b>.</span>
+          <span id="paste-desktop">Click in the message body and press <kbd id="paste-key">Ctrl</kbd> + <kbd>V</kbd>.</span>
+          <br>Then send the email.
+        </li>
+      </ol>
+
+      <div id="share-alt" class="alt" hidden>
+        <p><strong>Paste not working?</strong> Attach the image instead. In the menu that opens, choose <b>Mail</b> or <b>Outlook</b> (not Copy).<span id="share-to"></span></p>
+        <button type="button" id="share" class="btn ghost">Attach with share menu</button>
+      </div>
+
       <div class="secondary">
-        <button type="button" id="reopen" class="btn ghost">Open email again</button>
         <button type="button" id="help-png" class="btn ghost">Download PNG</button>
         <button type="button" id="back" class="btn ghost">Back</button>
       </div>

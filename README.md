@@ -4,14 +4,13 @@ A static GitHub Pages site where people draw their signature and email it from t
 
 ## How the email step works
 
-A `mailto:` link can only carry plain text. It cannot attach or embed an image. The page uses the two methods browsers do support:
+A `mailto:` link can only carry plain text. It cannot attach or embed an image. So the page works in three taps, with instructions on screen:
 
-| Device | What happens |
-|---|---|
-| Phone / tablet | The system share sheet opens. Choosing Mail or Outlook creates a draft with the signature PNG **attached**. |
-| Desktop | The signature PNG is copied to the clipboard, and a `mailto:` draft opens with the recipient and subject filled in. The signer presses **Ctrl+V / Cmd+V** to paste the image into the body. |
+1. **Email signature**: copies the signature PNG to the clipboard and shows a steps screen.
+2. **Open email draft**: opens the mail app with recipient and subject filled in.
+3. The signer pastes into the message body (press and hold > Paste on phones, Ctrl/Cmd+V on desktop) and sends.
 
-If either method fails (no default mail app, old browser), the page offers **Download PNG** so the signer can attach the file manually.
+If paste doesn't work in their mail app, **Attach with share menu** opens the system share sheet; choosing Mail or Outlook creates a draft with the PNG attached (the recipient must be typed). **Download PNG** is the last resort.
 
 The PNG has a transparent background, is cropped to the ink, and is 4x resolution (about 300 DPI at typical signature sizes). **Download SVG** gives a vector version for print vendors.
 
@@ -27,7 +26,7 @@ Edit `config.js`:
 | `title`, `intro` | Page heading and instructions |
 | `pngScale` | PNG resolution multiplier (default 4) |
 
-The share sheet on phones does not take a recipient, so signers on mobile type the address themselves. Put it in `intro` if they need to see it.
+The share menu option can't prefill a recipient, so the page shows the `mailTo` address next to that button.
 
 ## Deploy
 

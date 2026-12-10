@@ -236,7 +236,7 @@
   function fill(t) { return String(t || "").replace(/\{name\}/g, nameEl.value.trim()); }
 
   function mailtoUrl(withPasteNote) {
-    var body = fill(cfg.body) + (withPasteNote ? "\n\n[Paste signature here: Ctrl+V or Cmd+V]\n\n" : "");
+    var body = fill(cfg.body) + (withPasteNote ? "\n\n[Paste signature here]\n\n" : "");
     return "mailto:" + encodeURIComponent(cfg.mailTo).replace(/%40/g, "@") +
       "?subject=" + encodeURIComponent(fill(cfg.subject)) +
       "&body=" + encodeURIComponent(body);
@@ -256,47 +256,55 @@
   });
 
   var touchDevice = window.matchMedia("(pointer: coarse)").matches;
+  document.getElementById(touchDevice ? "paste-desktop" : "paste-touch").hidden = true;
 
+  function pngFile() {
+    return new File([dataUrlToBytes(toPNG())], slug(nameEl.value) + ".png", { type: "image/png" });
+  }
+  function canShareFile() {
+    try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [pngFile()] })); }
+    catch (_) { return false; }
+  }
+
+  // Step 1: copy the image (must happen inside this tap), then show the steps screen.
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     var err = validate();
     if (err) return setStatus(err, "error");
     setStatus("");
-
-    var base = slug(nameEl.value);
-    var pngFile = new File([dataUrlToBytes(toPNG())], base + ".png", { type: "image/png" });
-
-    // Phones and tablets: the share sheet hands the image to Mail/Outlook as an attachment.
-    if (touchDevice && navigator.canShare && navigator.canShare({ files: [pngFile] })) {
-      navigator.share({ files: [pngFile], title: fill(cfg.subject), text: fill(cfg.body) })
-        .catch(function (ex) {
-          if (ex && ex.name === "AbortError") return; // user closed the sheet
-          copyThenMail();
-        });
-      return;
-    }
-    copyThenMail();
+    copyImage().then(function (ok) { showSteps(ok); });
   });
 
-  // Desktop: put the image on the clipboard, then open a draft for the user to paste into.
-  function copyThenMail() {
-    if (!navigator.clipboard || !window.ClipboardItem) {
-      setStatus("This browser can't copy images. Download the PNG and attach it to an email instead.", "error");
-      return;
-    }
-    // Passing a promise keeps the copy inside the click gesture (required by Safari).
-    navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob() })])
-      .then(function () {
-        form.hidden = true;
-        helpEl.hidden = false;
-        helpEl.focus();
-        window.location.href = mailtoUrl(true);
-      })
-      .catch(function (ex) {
-        console.error(ex);
-        setStatus("Couldn't copy the image. Download the PNG and attach it to an email instead.", "error");
-      });
+  function copyImage() {
+    if (!navigator.clipboard || !window.ClipboardItem) return Promise.resolve(false);
+    // Passing a promise keeps the copy inside the tap gesture (required by Safari).
+    return navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob() })])
+      .then(function () { return true; })
+      .catch(function (ex) { console.error(ex); return false; });
   }
+
+  function showSteps(copied) {
+    var cs = document.getElementById("copy-status");
+    cs.textContent = copied ? "✓ Your signature image is copied." : "This browser couldn't copy the image. Use the share menu or download below.";
+    cs.className = copied ? "copied" : "status error";
+    document.getElementById("share-alt").hidden = !canShareFile();
+    document.getElementById("share-to").textContent = cfg.mailTo ? " Send it to " + cfg.mailTo + "." : "";
+    form.hidden = true;
+    helpEl.hidden = false;
+    helpEl.focus();
+    window.scrollTo(0, 0);
+  }
+
+  // Step 2: open the prefilled draft.
+  document.getElementById("open-mail").addEventListener("click", function () {
+    window.location.href = mailtoUrl(true);
+  });
+
+  // Alternative: attach through the system share sheet.
+  document.getElementById("share").addEventListener("click", function () {
+    navigator.share({ files: [pngFile()], title: fill(cfg.subject), text: fill(cfg.body) })
+      .catch(function (ex) { if (!ex || ex.name !== "AbortError") console.error(ex); });
+  });
 
   function dataUrlToBytes(dataUrl) {
     var bin = atob(dataUrl.split(",")[1]);
@@ -308,11 +316,6 @@
   if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) {
     document.getElementById("paste-key").textContent = "Cmd";
   }
-
-  document.getElementById("reopen").addEventListener("click", function () {
-    navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob() })]).catch(function () {});
-    window.location.href = mailtoUrl(true);
-  });
 
   document.getElementById("help-png").addEventListener("click", function () {
     download(toPNG(), slug(nameEl.value) + ".png");
