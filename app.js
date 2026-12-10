@@ -2,22 +2,18 @@
   "use strict";
 
   var cfg = Object.assign({
-    submitUrl: "",
+    mailTo: "",
+    subject: "Signature: {name}",
+    body: "Signature from {name}.",
     title: "Sign Your Name",
     intro: "",
-    collectEmail: true,
-    consentText: "I agree that my signature may be reproduced and printed.",
-    pngScale: 4,
-    requestMode: "cors"
+    pngScale: 4
   }, window.SIGCAP_CONFIG || {});
 
   // ---------- Page text from config ----------
   document.title = cfg.title;
   document.getElementById("title").textContent = cfg.title;
   document.getElementById("intro").textContent = cfg.intro;
-  document.getElementById("consent-label").textContent = cfg.consentText;
-  if (!cfg.collectEmail) document.getElementById("email-field").hidden = true;
-  if (!cfg.submitUrl) document.getElementById("demo-tools").hidden = false;
 
   // ---------- Signature pad ----------
   var canvas = document.getElementById("pad");
@@ -214,25 +210,15 @@
     document.body.appendChild(a); a.click(); a.remove();
   }
 
-  document.getElementById("dl-png").addEventListener("click", function () {
-    if (!strokes.length) return setStatus("Draw a signature first.", "error");
-    download(toPNG(), slug(nameEl.value) + ".png");
-  });
-  document.getElementById("dl-svg").addEventListener("click", function () {
-    if (!strokes.length) return setStatus("Draw a signature first.", "error");
-    var url = URL.createObjectURL(new Blob([toSVG()], { type: "image/svg+xml" }));
-    download(url, slug(nameEl.value) + ".svg");
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-  });
+  function pngBlob() {
+    return fetch(toPNG()).then(function (r) { return r.blob(); });
+  }
 
-  // ---------- Submit ----------
+  // ---------- Form ----------
   var form = document.getElementById("sig-form");
   var nameEl = document.getElementById("name");
-  var emailEl = document.getElementById("email");
-  var consentEl = document.getElementById("consent");
   var statusEl = document.getElementById("status");
-  var submitBtn = document.getElementById("submit");
-  var doneEl = document.getElementById("done");
+  var helpEl = document.getElementById("paste-help");
 
   function setStatus(msg, kind) {
     statusEl.textContent = msg;
@@ -241,84 +227,100 @@
 
   function validate() {
     if (!nameEl.value.trim()) { nameEl.focus(); return "Please enter your name."; }
-    if (cfg.collectEmail && emailEl.value && !emailEl.checkValidity()) { emailEl.focus(); return "Please enter a valid email address, or leave it blank."; }
     if (!strokes.length) return "Please draw your signature.";
     var b = bounds();
     if (b.w < 40 && b.h < 40) return "That signature looks too small. Please sign larger.";
-    if (!consentEl.checked) { consentEl.focus(); return "Please check the consent box."; }
     return "";
   }
+
+  function fill(t) { return String(t || "").replace(/\{name\}/g, nameEl.value.trim()); }
+
+  function mailtoUrl(withPasteNote) {
+    var body = fill(cfg.body) + (withPasteNote ? "\n\n[Paste signature here: Ctrl+V or Cmd+V]\n\n" : "");
+    return "mailto:" + encodeURIComponent(cfg.mailTo).replace(/%40/g, "@") +
+      "?subject=" + encodeURIComponent(fill(cfg.subject)) +
+      "&body=" + encodeURIComponent(body);
+  }
+
+  document.getElementById("dl-png").addEventListener("click", function () {
+    var err = validate();
+    if (err) return setStatus(err, "error");
+    download(toPNG(), slug(nameEl.value) + ".png");
+  });
+  document.getElementById("dl-svg").addEventListener("click", function () {
+    var err = validate();
+    if (err) return setStatus(err, "error");
+    var url = URL.createObjectURL(new Blob([toSVG()], { type: "image/svg+xml" }));
+    download(url, slug(nameEl.value) + ".svg");
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  });
+
+  var touchDevice = window.matchMedia("(pointer: coarse)").matches;
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     var err = validate();
     if (err) return setStatus(err, "error");
+    setStatus("");
 
-    // Bots tend to fill the hidden field. Pretend success and send nothing.
-    if (document.getElementById("website").value) return showDone(toPNG());
+    var base = slug(nameEl.value);
+    var pngFile = new File([dataUrlToBytes(toPNG())], base + ".png", { type: "image/png" });
 
-    var png = toPNG();
-    if (!cfg.submitUrl) {
-      setStatus("Demo mode: nothing was sent. Use the download buttons below to check the output.", "error");
-      document.getElementById("demo-tools").open = true;
+    // Phones and tablets: the share sheet hands the image to Mail/Outlook as an attachment.
+    if (touchDevice && navigator.canShare && navigator.canShare({ files: [pngFile] })) {
+      navigator.share({ files: [pngFile], title: fill(cfg.subject), text: fill(cfg.body) })
+        .catch(function (ex) {
+          if (ex && ex.name === "AbortError") return; // user closed the sheet
+          copyThenMail();
+        });
       return;
     }
-
-    var name = nameEl.value.trim();
-    var payload = {
-      name: name,
-      email: cfg.collectEmail ? emailEl.value.trim() : "",
-      consent: true,
-      consentText: cfg.consentText,
-      submittedAt: new Date().toISOString(),
-      page: location.href,
-      fileBase: slug(name) + "-" + Date.now(),
-      pngBase64: png.split(",")[1],
-      svg: toSVG()
-    };
-
-    submitBtn.disabled = true;
-    setStatus("Sending…");
-
-    // text/plain keeps this a "simple" CORS request (no preflight), which both relays accept.
-    fetch(cfg.submitUrl, {
-      method: "POST",
-      mode: cfg.requestMode,
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
-    }).then(function (res) {
-      if (res.type === "opaque") return showDone(png); // no-cors mode: reply is unreadable
-      if (!res.ok) throw new Error("Server responded " + res.status);
-      return res.text().then(function (text) {
-        var data = null;
-        try { data = JSON.parse(text); } catch (_) { /* non-JSON reply counts as success */ }
-        if (data && data.ok === false) throw new Error(data.message || "Relay rejected the submission");
-        showDone(png);
-      });
-    }).catch(function (ex) {
-      console.error(ex);
-      setStatus("Sorry, your signature could not be sent. Check your connection and try again.", "error");
-    }).finally(function () {
-      submitBtn.disabled = false;
-    });
+    copyThenMail();
   });
 
-  function showDone(png) {
-    setStatus("");
-    form.hidden = true;
-    document.getElementById("demo-tools").hidden = true;
-    document.getElementById("done-preview").src = png;
-    doneEl.hidden = false;
-    doneEl.focus();
+  // Desktop: put the image on the clipboard, then open a draft for the user to paste into.
+  function copyThenMail() {
+    if (!navigator.clipboard || !window.ClipboardItem) {
+      setStatus("This browser can't copy images. Download the PNG and attach it to an email instead.", "error");
+      return;
+    }
+    // Passing a promise keeps the copy inside the click gesture (required by Safari).
+    navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob() })])
+      .then(function () {
+        form.hidden = true;
+        helpEl.hidden = false;
+        helpEl.focus();
+        window.location.href = mailtoUrl(true);
+      })
+      .catch(function (ex) {
+        console.error(ex);
+        setStatus("Couldn't copy the image. Download the PNG and attach it to an email instead.", "error");
+      });
   }
 
-  document.getElementById("again").addEventListener("click", function () {
-    strokes = [];
-    form.reset();
-    doneEl.hidden = true;
+  function dataUrlToBytes(dataUrl) {
+    var bin = atob(dataUrl.split(",")[1]);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) {
+    document.getElementById("paste-key").textContent = "Cmd";
+  }
+
+  document.getElementById("reopen").addEventListener("click", function () {
+    navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob() })]).catch(function () {});
+    window.location.href = mailtoUrl(true);
+  });
+
+  document.getElementById("help-png").addEventListener("click", function () {
+    download(toPNG(), slug(nameEl.value) + ".png");
+  });
+
+  document.getElementById("back").addEventListener("click", function () {
+    helpEl.hidden = true;
     form.hidden = false;
-    if (!cfg.submitUrl) document.getElementById("demo-tools").hidden = false;
-    resize();
     nameEl.focus();
   });
 })();

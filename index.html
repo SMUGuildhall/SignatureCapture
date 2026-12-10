@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sign Your Name</title>
   <link rel="stylesheet" href="style.css">
   <script src="config.js"></script>
@@ -18,23 +18,12 @@
         <input id="name" name="name" type="text" autocomplete="name" required maxlength="120">
       </div>
 
-      <div class="field" id="email-field">
-        <label for="email">Email <span class="optional">(optional)</span></label>
-        <input id="email" name="email" type="email" autocomplete="email" maxlength="200">
-      </div>
-
-      <!-- Honeypot: hidden from people, often filled by bots. -->
-      <div class="hp" aria-hidden="true">
-        <label for="website">Website</label>
-        <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
-      </div>
-
       <fieldset class="field">
         <legend>Signature <span aria-hidden="true">*</span></legend>
         <div class="pad-wrap">
           <canvas id="pad" role="img" aria-label="Signature drawing area. Draw with a mouse, finger, or stylus."></canvas>
           <div class="baseline" aria-hidden="true"><span>&times;</span></div>
-          <p id="pad-hint" class="pad-hint" aria-hidden="true">Sign here</p>
+          <p class="pad-hint" aria-hidden="true">Sign here</p>
         </div>
         <div class="toolbar">
           <div class="colors" role="radiogroup" aria-label="Ink color">
@@ -48,31 +37,28 @@
         </div>
       </fieldset>
 
-      <div class="field check">
-        <input id="consent" type="checkbox" required>
-        <label for="consent" id="consent-label"></label>
-      </div>
-
       <p id="status" class="status" role="status" aria-live="polite"></p>
 
-      <div class="submit-row">
-        <button type="submit" id="submit" class="btn primary">Submit signature</button>
+      <button type="submit" id="email" class="btn primary">Email signature</button>
+
+      <div class="secondary">
+        <button type="button" id="dl-png" class="btn ghost">Download PNG</button>
+        <button type="button" id="dl-svg" class="btn ghost">Download SVG</button>
       </div>
     </form>
 
-    <section id="done" class="done" hidden tabindex="-1">
-      <h2>Thank you</h2>
-      <p>Your signature was received.</p>
-      <img id="done-preview" alt="Your submitted signature">
-      <button type="button" id="again" class="btn ghost">Sign again</button>
+    <section id="paste-help" class="paste-help" hidden tabindex="-1">
+      <h2>Your signature is copied</h2>
+      <p>An email draft should have opened. Click in the message body and paste:</p>
+      <p class="keys"><kbd id="paste-key">Ctrl</kbd> + <kbd>V</kbd></p>
+      <p>Then review and send it yourself.</p>
+      <p class="small">No draft opened? Your browser may not have a default email app set. Download the PNG and attach it to an email instead.</p>
+      <div class="secondary">
+        <button type="button" id="reopen" class="btn ghost">Open email again</button>
+        <button type="button" id="help-png" class="btn ghost">Download PNG</button>
+        <button type="button" id="back" class="btn ghost">Back</button>
+      </div>
     </section>
-
-    <details id="demo-tools" class="demo" hidden>
-      <summary>Demo mode: no relay configured</summary>
-      <p>Set <code>submitUrl</code> in <code>config.js</code> to send signatures to an inbox. Until then you can download the output to check print quality.</p>
-      <button type="button" id="dl-png" class="btn ghost">Download PNG</button>
-      <button type="button" id="dl-svg" class="btn ghost">Download SVG</button>
-    </details>
   </main>
   <script src="app.js"></script>
 </body>
